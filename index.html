@@ -143,6 +143,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
   </div>
 
   <button class="btn-print" id="printBtn" type="button">🖨️ Imprimir etiqueta</button>
+  <button type="button" id="zplBtn" style="width:100%;margin-top:8px">⬇ Descargar ZPL</button>
   <div class="status" id="statusMsg"></div>
 </div>
 
@@ -444,16 +445,30 @@ function canvasAZPL(c){
 $('printBtn').addEventListener('click',()=>{
   hideStatus();
   const ip=ipInput.value.trim();
-  if(!ip){status('Primero guarda la IP de la impresora.','error');return;}
+  if(!ip&&!descargar){status('Primero guarda la IP de la impresora.','error');return;}
   if(!els.length){status('Agrega un texto o una imagen a la etiqueta.','error');return;}
   const d=dims(),c=document.createElement('canvas');c.width=d.w;c.height=d.h;
   draw(c.getContext('2d'),d); // mismo dibujo que la vista previa
   let gfa;try{gfa=canvasAZPL(c);}catch(err){status('Error al generar la imagen: '+err.message,'error');return;}
   const zpl='^XA^PW'+d.w+'^LL'+d.h+'^FO0,0'+gfa+'^FS^XZ';
-  window.postMessage({type:'zebra_print_label',zpl:zpl,url:'http://'+ip+'/pstprnt'},'*');
-  status('Etiqueta enviada a '+ip+'. Revisa la impresora.','success');
+  if(descargar){bajar(zpl);return;}
+  enviarZPL(zpl,ip);
+  
 });
-window.postMessage({type:'zebra_printing_ping'},'*');
+let descargar=false;
+function enviarZPL(zpl,ip){
+  status('Enviando a '+ip+'…','success');
+  const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),8000);
+  fetch('http://'+ip+'/pstprnt',{method:'POST',mode:'no-cors',body:zpl,signal:ctrl.signal})
+    .then(()=>{clearTimeout(t);status('Enviado a '+ip+'. El navegador no puede confirmar la impresión: si no sale, prueba con «Descargar ZPL».','success');})
+    .catch(err=>{clearTimeout(t);status(err.name==='AbortError'?('La impresora '+ip+' no respondió. Revisa la IP y que esté en la misma red.'):'El navegador bloqueó el envío. Abre la app descargada desde tu computadora (doble clic al archivo), no desde un enlace https.','error');});
+}
+function bajar(zpl){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([zpl],{type:'text/plain'}));
+  a.download='etiqueta.zpl';document.body.appendChild(a);a.click();a.remove();
+  status('ZPL descargado: etiqueta.zpl','success');
+}
+$('zplBtn').onclick=()=>{descargar=true;$('printBtn').click();descargar=false;};
 
 /* ---------- Inicio ---------- */
 fillFonts();
