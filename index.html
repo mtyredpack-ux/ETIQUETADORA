@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Etiquetadora Zebra ZT411</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--border:#d1d9e6;--primary:#1a73e8;--primary-hover:#1558b0;--text:#202124;--muted:#5f6368;--success:#0f9d58;--danger:#d93025;--radius:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Lexend',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+.app{width:100%;max-width:1060px;background:var(--card);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.08);padding:24px 28px 28px}
+h1{font-size:1.5rem;font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.subtitle{font-size:.85rem;color:var(--muted);margin-bottom:20px}
+label.t{display:block;font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field-group{margin-bottom:16px}
+.ip-row{display:flex;gap:8px;align-items:center}
+input[type=text],textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit}
+input[type=text]{flex:1}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+button{font-family:inherit;font-weight:600;font-size:.85rem;padding:9px 14px;border:none;border-radius:8px;cursor:pointer;background:#e8eaed;color:var(--text);transition:background .15s}
+button:hover:not(:disabled){background:#dadce0}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible{outline:3px solid rgba(26,115,232,.4)}
+.btn-add{background:var(--primary);color:#fff}.btn-add:hover:not(:disabled){background:var(--primary-hover)}
+.btn-del{color:var(--danger)}
+.btn-print{width:100%;padding:14px;font-size:1rem;background:var(--success);color:#fff;margin-top:14px}
+.btn-print:hover:not(:disabled){background:#0b8043}
+.hint{font-size:.75rem;color:var(--muted);margin-top:4px}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:22px;align-items:start}
+.preview-box{border:2px dashed var(--border);border-radius:var(--radius);padding:14px;background:#eceff3;text-align:center;position:sticky;top:12px}
+#cv{width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);touch-action:none;cursor:default;display:block}
+.panel{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 10px;font-weight:400;border:1.5px solid var(--border);background:#fff;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.sel{border-color:var(--primary);background:#e8f0fe;color:var(--primary);font-weight:600}
+.props{border:1.5px solid var(--border);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.props[hidden]{display:none}
+input[type=range]{width:100%;accent-color:var(--primary)}
+.seg button{border-radius:0;padding:8px 12px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--primary);color:#fff}
+.dpi{display:flex;gap:14px;font-size:.85rem}.dpi label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.status{margin-top:14px;padding:12px 16px;border-radius:8px;font-size:.9rem;display:none}
+.status.show{display:block}
+.status.success{background:#e6f4ea;color:#0b8043;border:1px solid #b7e1cd}
+.status.error{background:#fce8e6;color:#c5221f;border:1px solid #f5c6c2}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.preview-box{position:static}.ip-row{flex-wrap:wrap}.app{padding:18px 14px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🦓 Etiquetadora ZT411</h1>
+  <p class="subtitle">Etiqueta de 102 × 51 mm. Arrastra texto e imágenes en la vista previa: lo que ves es lo que se imprime.</p>
+
+  <div class="field-group">
+    <label class="t" for="printerIp">IP de la impresora Zebra</label>
+    <div class="ip-row">
+      <input type="text" id="printerIp" placeholder="Ej: 192.168.1.50" autocomplete="off" spellcheck="false">
+      <button id="saveIpBtn" type="button">💾 Guardar</button>
+      <button id="editIpBtn" type="button">✏️ Editar</button>
+    </div>
+    <p class="hint">La IP se guarda en este navegador. Endpoint: <code>http://IP/pstprnt</code>.</p>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="preview-box">
+        <canvas id="cv" width="816" height="408"></canvas>
+        <p class="hint" id="posInfo">Arrastra para mover · esquina azul para cambiar tamaño · flechas para ajustar fino</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div>
+        <label class="t">Elementos de la etiqueta</label>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn-add" id="addText" type="button">+ Texto</button>
+          <button class="btn-add" id="addImg" type="button">+ Imagen</button>
+          <input type="file" id="imgFile" accept="image/*" hidden>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="props" id="props" hidden>
+        <div id="textProps" class="props" style="border:0;padding:0">
+          <div>
+            <label class="t" for="txt">Texto</label>
+            <textarea id="txt" placeholder="Escribe aquí…"></textarea>
+          </div>
+          <div class="row">
+            <div class="seg row" style="gap:0" id="alignSeg">
+              <button type="button" data-a="left" title="Izquierda">⬅</button>
+              <button type="button" data-a="center" title="Centro">↔</button>
+              <button type="button" data-a="right" title="Derecha">➡</button>
+            </div>
+            <button type="button" id="boldBtn"><b>B</b> Negrita</button>
+          </div>
+        </div>
+        <div>
+          <label class="t" for="size" id="sizeLbl">Tamaño</label>
+          <input type="range" id="size" min="10" max="100" value="50">
+        </div>
+        <div>
+          <label class="t">Centrar en la etiqueta</label>
+          <div class="row">
+            <button type="button" id="cH">↔ Horizontal</button>
+            <button type="button" id="cV">↕ Vertical</button>
+            <button type="button" id="cB">✛ Ambos</button>
+          </div>
+        </div>
+        <button type="button" class="btn-del" id="delBtn">🗑 Eliminar elemento</button>
+      </div>
+
+      <div>
+        <label class="t">Resolución</label>
+        <div class="dpi">
+          <label><input type="radio" name="dpi" value="203" checked> 203 dpi</label>
+          <label><input type="radio" name="dpi" value="300"> 300 dpi</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-print" id="printBtn" type="button">🖨️ Imprimir etiqueta</button>
+  <div class="status" id="statusMsg"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+const STORAGE_KEY='zebra_zt411_ip';
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const DIM={203:{w:816,h:408},300:{w:1200,h:600}};
+const FONT='Lexend, sans-serif';
+
+// Coordenadas normalizadas (0–1) del centro del elemento: cambian de dpi sin perder la posición.
+let els=[], selId=null, nextId=1, drag=null, guides={x:false,y:false};
+
+function dims(){return DIM[document.querySelector('input[name=dpi]:checked').value];}
+function status(msg,type){const s=$('statusMsg');s.textContent=msg;s.className='status show '+type;}
+function hideStatus(){$('statusMsg').className='status';}
+const sel=()=>els.find(e=>e.id===selId)||null;
+
+/* ---------- Elementos ---------- */
+function newText(t){
+  const e={id:nextId++,type:'text',text:t,cx:.5,cy:.5,fs:.12,bold:true,align:'center'};
+  els.push(e);selId=e.id;return e;
+}
+function newImage(img){
+  // ancho inicial: cabe dentro del 90 % de la etiqueta
+  const d=dims(), ratio=img.height/img.width;
+  let w=.9; if(w*d.w*ratio>d.h*.9) w=(d.h*.9/ratio)/d.w;
+  const e={id:nextId++,type:'img',img:img,cx:.5,cy:.5,w:w};
+  els.push(e);selId=e.id;return e;
+}
+
+/* ---------- Medición y dibujo (compartido por vista previa e impresión) ---------- */
+function wrap(c,text,maxW){
+  const out=[];
+  text.split('\n').forEach(par=>{
+    let cur='';
+    par.split(' ').forEach(w=>{
+      const t=cur?cur+' '+w:w;
+      if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w}else cur=t;
+    });
+    out.push(cur);
+  });
+  return out;
+}
+function setFont(c,e,d){c.font=(e.bold?'700':'400')+' '+Math.round(e.fs*d.h)+'px '+FONT;}
+function layoutText(c,e,d){
+  setFont(c,e,d);
+  const lh=Math.round(e.fs*d.h*1.2);
+  const lines=wrap(c,e.text,d.w*.96);
+  let w=Math.max(20,...lines.map(l=>c.measureText(l).width));
+  return {lines,lh,w,h:lines.length*lh};
+}
+function box(c,e,d){ // caja en puntos, esquina superior izquierda
+  let w,h,L=null;
+  if(e.type==='text'){L=layoutText(c,e,d);w=L.w;h=L.h;}
+  else{w=e.w*d.w;h=w*e.img.height/e.img.width;}
+  return {x:e.cx*d.w-w/2,y:e.cy*d.h-h/2,w,h,L};
+}
+function draw(c,d){
+  c.fillStyle='#fff';c.fillRect(0,0,d.w,d.h);
+  els.forEach(e=>{
+    const b=box(c,e,d);
+    if(e.type==='img'){c.drawImage(e.img,b.x,b.y,b.w,b.h);return;}
+    if(!e.text.trim())return;
+    setFont(c,e,d);c.fillStyle='#000';c.textBaseline='top';
+    c.textAlign=e.align;
+    const ax=e.align==='left'?b.x:e.align==='right'?b.x+b.w:b.x+b.w/2;
+    b.L.lines.forEach((l,i)=>c.fillText(l,ax,b.y+i*b.L.lh));
+  });
+  c.textAlign='left';
+}
+
+/* ---------- Vista previa interactiva ---------- */
+function render(){
+  const d=dims();
+  if(cv.width!==d.w||cv.height!==d.h){cv.width=d.w;cv.height=d.h;}
+  draw(ctx,d);
+  // Superposición (no se imprime)
+  const k=d.w/cv.getBoundingClientRect().width||1;
+  ctx.save();
+  if(guides.x||guides.y){
+    ctx.strokeStyle='#e91e63';ctx.lineWidth=1.5*k;ctx.setLineDash([8*k,6*k]);
+    if(guides.x){ctx.beginPath();ctx.moveTo(d.w/2,0);ctx.lineTo(d.w/2,d.h);ctx.stroke();}
+    if(guides.y){ctx.beginPath();ctx.moveTo(0,d.h/2);ctx.lineTo(d.w,d.h/2);ctx.stroke();}
+  }
+  const e=sel();
+  if(e){
+    const b=box(ctx,e,d);
+    ctx.setLineDash([]);ctx.strokeStyle='#1a73e8';ctx.lineWidth=1.5*k;
+    ctx.strokeRect(b.x,b.y,b.w,b.h);
+    const hs=11*k;ctx.fillStyle='#1a73e8';
+    ctx.fillRect(b.x+b.w-hs/2,b.y+b.h-hs/2,hs,hs);
+  }
+  ctx.restore();
+  const s=sel();
+  $('posInfo').textContent=s?('Posición: '+(s.cx*102).toFixed(1)+' mm, '+(s.cy*51).toFixed(1)+' mm (centro del elemento)'):'Toca un elemento para seleccionarlo';
+}
+function pt(ev){
+  const r=cv.getBoundingClientRect(),d=dims();
+  return {x:(ev.clientX-r.left)*d.w/r.width,y:(ev.clientY-r.top)*d.h/r.height,k:d.w/r.width};
+}
+function hit(p){
+  const d=dims();
+  for(let i=els.length-1;i>=0;i--){
+    const b=box(ctx,els[i],d),pad=6*p.k;
+    if(p.x>=b.x-pad&&p.x<=b.x+b.w+pad&&p.y>=b.y-pad&&p.y<=b.y+b.h+pad)return els[i];
+  }
+  return null;
+}
+function onHandle(p,e){
+  const d=dims(),b=box(ctx,e,d),r=14*p.k;
+  return Math.abs(p.x-(b.x+b.w))<r&&Math.abs(p.y-(b.y+b.h))<r;
+}
+cv.addEventListener('pointerdown',ev=>{
+  const p=pt(ev),cur=sel();
+  if(cur&&onHandle(p,cur)){
+    const b=box(ctx,cur,dims());
+    drag={mode:'size',e:cur,x0:p.x,w0:b.w,fs0:cur.fs,wi0:cur.w};
+  }else{
+    const h=hit(p);
+    if(h){selId=h.id;const d=dims();drag={mode:'move',e:h,dx:p.x-h.cx*d.w,dy:p.y-h.cy*d.h};}
+    else{selId=null;drag=null;}
+  }
+  if(drag)cv.setPointerCapture(ev.pointerId);
+  syncUI();render();
+});
+cv.addEventListener('pointermove',ev=>{
+  const p=pt(ev),d=dims();
+  if(!drag){
+    const cur=sel();
+    cv.style.cursor=cur&&onHandle(p,cur)?'nwse-resize':hit(p)?'move':'default';
+    return;
+  }
+  const e=drag.e;
+  if(drag.mode==='move'){
+    let cx=(p.x-drag.dx)/d.w, cy=(p.y-drag.dy)/d.h;
+    const th=9*p.k; // imán al centro
+    guides.x=Math.abs(cx*d.w-d.w/2)<th; guides.y=Math.abs(cy*d.h-d.h/2)<th;
+    if(guides.x)cx=.5; if(guides.y)cy=.5;
+    e.cx=Math.min(1,Math.max(0,cx));e.cy=Math.min(1,Math.max(0,cy));
+  }else{
+    const f=Math.max(.1,(drag.w0+(p.x-drag.x0)*2)/drag.w0); // crece desde el centro
+    if(e.type==='img')e.w=Math.min(3,Math.max(.03,drag.wi0*f));
+    else e.fs=Math.min(1,Math.max(.03,drag.fs0*f));
+    $('size').value=e.type==='img'?Math.round(e.w*100):Math.round(e.fs*100*2);
+  }
+  render();
+});
+function endDrag(){drag=null;guides={x:false,y:false};render();}
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('dblclick',()=>{const e=sel();if(e&&e.type==='text'){$('txt').focus();$('txt').select();}});
+window.addEventListener('resize',render);
+
+/* ---------- Teclado ---------- */
+document.addEventListener('keydown',ev=>{
+  const tag=(document.activeElement||{}).tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  const e=sel();if(!e)return;
+  const d=dims(),s=(ev.shiftKey?10:1);
+  const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+  if(m){ev.preventDefault();e.cx+=m[0]*s/d.w;e.cy+=m[1]*s/d.h;render();}
+  else if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();borrar();}
+});
+
+/* ---------- Panel ---------- */
+function syncUI(){
+  const chips=$('chips');chips.innerHTML='';
+  els.forEach((e,i)=>{
+    const b=document.createElement('button');b.type='button';
+    b.className='chip'+(e.id===selId?' sel':'');
+    b.textContent=e.type==='img'?'🖼 Imagen '+(i+1):'✎ '+(e.text.trim().split('\n')[0]||'Texto vacío');
+    b.onclick=()=>{selId=e.id;syncUI();render();};
+    chips.appendChild(b);
+  });
+  const e=sel();
+  $('props').hidden=!e;
+  if(!e)return;
+  $('textProps').hidden=e.type!=='text';
+  if(e.type==='text'){
+    if($('txt')!==document.activeElement)$('txt').value=e.text;
+    $('sizeLbl').textContent='Tamaño del texto';
+    $('size').min=4;$('size').max=60;$('size').value=Math.round(e.fs*100*2);
+    $('boldBtn').classList.toggle('on',e.bold);
+    document.querySelectorAll('#alignSeg button').forEach(b=>b.classList.toggle('on',b.dataset.a===e.align));
+  }else{
+    $('sizeLbl').textContent='Ancho de la imagen';
+    $('size').min=3;$('size').max=200;$('size').value=Math.round(e.w*100);
+  }
+}
+$('txt').addEventListener('input',()=>{const e=sel();if(e){e.text=$('txt').value;syncUI();render();}});
+$('size').addEventListener('input',()=>{
+  const e=sel();if(!e)return;const v=+$('size').value;
+  if(e.type==='img')e.w=v/100;else e.fs=v/200;render();
+});
+$('boldBtn').onclick=()=>{const e=sel();if(e){e.bold=!e.bold;syncUI();render();}};
+document.querySelectorAll('#alignSeg button').forEach(b=>b.onclick=()=>{const e=sel();if(e){e.align=b.dataset.a;syncUI();render();}});
+$('cH').onclick=()=>{const e=sel();if(e){e.cx=.5;render();}};
+$('cV').onclick=()=>{const e=sel();if(e){e.cy=.5;render();}};
+$('cB').onclick=()=>{const e=sel();if(e){e.cx=.5;e.cy=.5;render();}};
+function borrar(){els=els.filter(e=>e.id!==selId);selId=els.length?els[els.length-1].id:null;syncUI();render();}
+$('delBtn').onclick=borrar;
+$('addText').onclick=()=>{newText('Nuevo texto');syncUI();render();$('txt').focus();$('txt').select();};
+$('addImg').onclick=()=>$('imgFile').click();
+$('imgFile').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=x=>{const img=new Image();img.onload=()=>{newImage(img);syncUI();render();};img.src=x.target.result;};
+  r.readAsDataURL(f);ev.target.value='';
+});
+document.querySelectorAll('input[name=dpi]').forEach(r=>r.addEventListener('change',render));
+
+/* ---------- IP ---------- */
+const ipInput=$('printerIp'),saveIpBtn=$('saveIpBtn'),editIpBtn=$('editIpBtn');
+function cargarIp(){
+  const g=store.get(STORAGE_KEY);
+  if(g){ipInput.value=g;ipInput.readOnly=true;saveIpBtn.disabled=true;editIpBtn.style.display='inline-block';}
+  else{ipInput.readOnly=false;saveIpBtn.disabled=false;editIpBtn.style.display='none';}
+}
+saveIpBtn.onclick=()=>{
+  const ip=ipInput.value.trim();
+  if(!ip){status('Escribe una IP válida antes de guardar.','error');return;}
+  const p=ip.split('.');
+  if(p.length!==4||p.some(x=>x===''||isNaN(x)||x<0||x>255)){status('La IP no parece válida. Usa el formato 192.168.1.50','error');return;}
+  store.set(STORAGE_KEY,ip);cargarIp();status('IP guardada correctamente.','success');
+};
+editIpBtn.onclick=()=>{ipInput.readOnly=false;saveIpBtn.disabled=false;editIpBtn.style.display='none';ipInput.focus();};
+
+/* ---------- ZPL ---------- */
+function canvasAZPL(c){
+  const w=c.width,h=c.height,px=c.getContext('2d').getImageData(0,0,w,h).data;
+  if(w%8)throw new Error('El ancho debe ser múltiplo de 8.');
+  const bpr=w/8,total=bpr*h;let hex='';
+  for(let y=0;y<h;y++)for(let xb=0;xb<bpr;xb++){
+    let byte=0;
+    for(let bit=0;bit<8;bit++){
+      const i=(y*w+xb*8+bit)*4;
+      if(.299*px[i]+.587*px[i+1]+.114*px[i+2]<128)byte|=(1<<(7-bit));
+    }
+    hex+=byte.toString(16).padStart(2,'0').toUpperCase();
+  }
+  return '^GFA,'+total+','+bpr+','+hex;
+}
+$('printBtn').addEventListener('click',()=>{
+  hideStatus();
+  const ip=ipInput.value.trim();
+  if(!ip){status('Primero guarda la IP de la impresora.','error');return;}
+  if(!els.length){status('Agrega un texto o una imagen a la etiqueta.','error');return;}
+  const d=dims(),c=document.createElement('canvas');c.width=d.w;c.height=d.h;
+  draw(c.getContext('2d'),d); // mismo dibujo que la vista previa
+  let gfa;try{gfa=canvasAZPL(c);}catch(err){status('Error al generar la imagen: '+err.message,'error');return;}
+  const zpl='^XA^PW'+d.w+'^LL'+d.h+'^FO0,0'+gfa+'^FS^XZ';
+  window.postMessage({type:'zebra_print_label',zpl:zpl,url:'http://'+ip+'/pstprnt'},'*');
+  status('Etiqueta enviada a '+ip+'. Revisa la impresora.','success');
+});
+window.postMessage({type:'zebra_printing_ping'},'*');
+
+/* ---------- Inicio ---------- */
+cargarIp();
+newText('Texto de ejemplo');syncUI();render();
+if(document.fonts&&document.fonts.load){
+  Promise.all(['400 40px Lexend','700 40px Lexend'].map(f=>document.fonts.load(f))).then(render).catch(render);
+}
+if(!store.get(STORAGE_KEY))ipInput.focus();
+})();
+</script>
+</body>
+</html>
