@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Etiquetadora Zebra ZT411</title>
+<title>Zebra Etiquetado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
@@ -20,7 +20,9 @@ label.t{display:block;font-size:.75rem;font-weight:600;color:var(--muted);margin
 input[type=text],textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit}
 input[type=text]{flex:1}
 textarea{min-height:84px;resize:vertical}
-input:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+select,input[type=number]{padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;background:#fff}
+#fontSel{width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,.15)}
 button{font-family:inherit;font-weight:600;font-size:.85rem;padding:9px 14px;border:none;border-radius:8px;cursor:pointer;background:#e8eaed;color:var(--text);transition:background .15s}
 button:hover:not(:disabled){background:#dadce0}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -31,8 +33,11 @@ button:focus-visible{outline:3px solid rgba(26,115,232,.4)}
 .btn-print:hover:not(:disabled){background:#0b8043}
 .hint{font-size:.75rem;color:var(--muted);margin-top:4px}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:22px;align-items:start}
-.preview-box{border:2px dashed var(--border);border-radius:var(--radius);padding:14px;background:#eceff3;text-align:center;position:sticky;top:12px}
-#cv{width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);touch-action:none;cursor:default;display:block}
+.preview-box{border:1px solid #b9c1ca;border-radius:var(--radius);padding:26px 18px 12px;background:linear-gradient(180deg,#e3e7ec,#d2d8df);box-shadow:inset 0 2px 8px rgba(0,0,0,.10);text-align:center;position:sticky;top:12px}
+.lbl{position:relative;border-radius:2.9%/5.9%;box-shadow:0 1px 1px rgba(0,0,0,.28),0 8px 18px rgba(0,0,0,.24)}
+.lbl::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 38%,rgba(0,0,0,.035) 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.07)}
+#realBtn{margin-top:14px}#realBtn.on{background:var(--primary);color:#fff}
+#cv{width:100%;height:auto;background:#fff;border-radius:inherit;touch-action:none;cursor:default;display:block}
 .panel{display:flex;flex-direction:column;gap:14px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -53,10 +58,17 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 </head>
 <body>
 <div class="app">
-  <h1>🦓 Etiquetadora ZT411</h1>
-  <p class="subtitle">Etiqueta de 102 × 51 mm. Arrastra texto e imágenes en la vista previa: lo que ves es lo que se imprime.</p>
+  <h1><svg width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Zebra Etiquetado"><rect width="36" height="36" rx="9" fill="#202124"/><rect x="6" y="9" width="24" height="18" rx="3" fill="#fff"/><g fill="#202124"><rect x="9" y="9" width="3" height="18"/><rect x="14.5" y="9" width="1.6" height="18"/><rect x="19" y="9" width="3.4" height="18"/><rect x="25" y="9" width="2" height="18"/></g></svg> Zebra Etiquetado</h1>
+  <p class="subtitle">Para Zebra ZT411 y ZQ630. Arrastra texto e imágenes en la vista previa: lo que ves es lo que se imprime.</p>
 
   <div class="field-group">
+    <label class="t" for="prnSel">Impresora</label>
+    <div class="row" style="margin-bottom:4px">
+      <select id="prnSel"><option value="zt411">Zebra ZT411</option><option value="zq630">Zebra ZQ630</option></select>
+      <span class="hint">Etiqueta fija: 102 × 51 mm</span>
+      
+    </div>
+    <p class="hint" id="prnHint" style="margin-bottom:14px"></p>
     <label class="t" for="printerIp">IP de la impresora Zebra</label>
     <div class="ip-row">
       <input type="text" id="printerIp" placeholder="Ej: 192.168.1.50" autocomplete="off" spellcheck="false">
@@ -69,7 +81,8 @@ input[type=range]{width:100%;accent-color:var(--primary)}
   <div class="layout">
     <div>
       <div class="preview-box">
-        <canvas id="cv" width="816" height="408"></canvas>
+        <div class="lbl"><canvas id="cv" width="816" height="408"></canvas></div>
+        <button type="button" id="realBtn">👁 Vista real</button>
         <p class="hint" id="posInfo">Arrastra para mover · esquina azul para cambiar tamaño · flechas para ajustar fino</p>
       </div>
     </div>
@@ -90,6 +103,10 @@ input[type=range]{width:100%;accent-color:var(--primary)}
           <div>
             <label class="t" for="txt">Texto</label>
             <textarea id="txt" placeholder="Escribe aquí…"></textarea>
+            <label class="t" for="fontSel" style="margin-top:10px">Tipo de letra (Google Fonts)</label>
+            <select id="fontSel"></select>
+            <div class="row" style="margin-top:6px"><input type="text" id="fontCustom" placeholder="Otra fuente de Google, ej: Pacifico" spellcheck="false"><button type="button" id="fontAdd">Usar</button></div>
+            <p class="hint" id="fontMsg">Elige de la lista o escribe el nombre exacto de cualquier fuente de fonts.google.com.</p>
           </div>
           <div class="row">
             <div class="seg row" style="gap:0" id="alignSeg">
@@ -134,22 +151,65 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d');
-const STORAGE_KEY='zebra_zt411_ip';
+const ipKey=()=>prn==='zq630'?'zebra_zq630_ip':'zebra_zt411_ip';
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const DIM={203:{w:816,h:408},300:{w:1200,h:600}};
+const PRINTERS={zt411:{dpis:[203,300],maxW:168,hint:'ZT411: 203 o 300 dpi. Ancho máximo según tu modelo (4" = 104 mm, 6" = 168 mm).'},zq630:{dpis:[203],maxW:104,hint:'ZQ630: solo 203 dpi, ancho máximo de impresión 104 mm.'}};
+let prn='zt411';
 const FONT='Lexend, sans-serif';
 
 // Coordenadas normalizadas (0–1) del centro del elemento: cambian de dpi sin perder la posición.
 let els=[], selId=null, nextId=1, drag=null, guides={x:false,y:false};
 
-function dims(){return DIM[document.querySelector('input[name=dpi]:checked').value];}
+function dims(){
+  const dpi=+document.querySelector('input[name=dpi]:checked').value;
+  const mw=102;
+  const mh=51;
+  return {w:Math.max(8,Math.round(mw*dpi/25.4/8)*8),h:Math.max(8,Math.round(mh*dpi/25.4)),mw:mw,mh:mh};
+}
+function applyPrinter(){
+  const P=PRINTERS[prn];
+  document.querySelectorAll('input[name=dpi]').forEach(r=>{r.disabled=!P.dpis.includes(+r.value);});
+  if(document.querySelector('input[name=dpi]:checked').disabled)document.querySelector('input[name=dpi][value="203"]').checked=true;
+  
+  $('prnHint').textContent=P.hint;
+}
+/* ---------- Fuentes de Google ---------- */
+const FONTS={'Sans serif':['Lexend','Roboto','Open Sans','Montserrat','Poppins','Inter','Lato','Nunito','Raleway','Work Sans','Rubik','Oswald','Barlow','Barlow Condensed','Roboto Condensed','Archivo','Archivo Black','Fira Sans','Source Sans 3','Noto Sans','Ubuntu','DM Sans','Manrope','Quicksand','Mulish','Karla','Cabin','Titillium Web','Exo 2','Josefin Sans','Anton','Bebas Neue','Teko','Saira Condensed','Sora','Outfit','Urbanist','Figtree','Public Sans'],'Serif':['Playfair Display','Merriweather','Lora','PT Serif','Roboto Slab','Libre Baskerville','Crimson Text','EB Garamond','Cormorant Garamond','Bitter','Zilla Slab','DM Serif Display','Abril Fatface'],'Display':['Lobster','Bangers','Righteous','Fredoka','Alfa Slab One','Black Ops One','Russo One','Permanent Marker','Press Start 2P','Orbitron','Monoton','Paytone One','Passion One','Luckiest Guy','Bungee'],'Manuscrita':['Pacifico','Dancing Script','Caveat','Satisfy','Great Vibes','Sacramento','Kaushan Script','Shadows Into Light','Indie Flower','Amatic SC','Courgette','Yellowtail'],'Monoespaciada':['Roboto Mono','Source Code Pro','Space Mono','IBM Plex Mono','JetBrains Mono','Inconsolata','Courier Prime','VT323']};
+const loadedFonts={Lexend:true};
+function ensureFont(name,ok,fail){
+  if(loadedFonts[name]){ok&&ok();return;}
+  const q=name.trim().replace(/\s+/g,'+');
+  const done=()=>{loadedFonts[name]=true;ok&&ok();render();};
+  const tryLoad=(spec,next)=>{
+    const l=document.createElement('link');l.rel='stylesheet';
+    l.href='https://fonts.googleapis.com/css2?family='+q+spec+'&display=swap';
+    l.onload=()=>Promise.all(['400','700'].map(w=>document.fonts.load(w+' 40px "'+name+'"'))).then(done).catch(done);
+    l.onerror=()=>{l.remove();next();};
+    document.head.appendChild(l);
+  };
+  tryLoad(':wght@400;700',()=>tryLoad('',()=>{fail&&fail();}));
+}
+function fillFonts(){
+  const s=$('fontSel');
+  Object.keys(FONTS).forEach(g=>{
+    const og=document.createElement('optgroup');og.label=g;
+    FONTS[g].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;og.appendChild(o);});
+    s.appendChild(og);
+  });
+}
+function pickFont(name){
+  const e=sel();if(!e||e.type!=='text')return;
+  $('fontMsg').textContent='Cargando '+name+'…';
+  ensureFont(name,()=>{e.font=name;$('fontMsg').textContent='Fuente aplicada: '+name;syncUI();render();},
+    ()=>{$('fontMsg').textContent='No se encontró "'+name+'" en Google Fonts. Revisa el nombre exacto.';syncUI();});
+}
 function status(msg,type){const s=$('statusMsg');s.textContent=msg;s.className='status show '+type;}
 function hideStatus(){$('statusMsg').className='status';}
 const sel=()=>els.find(e=>e.id===selId)||null;
 
 /* ---------- Elementos ---------- */
 function newText(t){
-  const e={id:nextId++,type:'text',text:t,cx:.5,cy:.5,fs:.12,bold:true,align:'center'};
+  const e={id:nextId++,type:'text',text:t,cx:.5,cy:.5,fs:.12,bold:true,align:'center',font:'Lexend'};
   els.push(e);selId=e.id;return e;
 }
 function newImage(img){
@@ -173,7 +233,7 @@ function wrap(c,text,maxW){
   });
   return out;
 }
-function setFont(c,e,d){c.font=(e.bold?'700':'400')+' '+Math.round(e.fs*d.h)+'px '+FONT;}
+function setFont(c,e,d){c.font=(e.bold?'700':'400')+' '+Math.round(e.fs*d.h)+'px "'+(e.font||'Lexend')+'", sans-serif';}
 function layoutText(c,e,d){
   setFont(c,e,d);
   const lh=Math.round(e.fs*d.h*1.2);
@@ -224,7 +284,7 @@ function render(){
   }
   ctx.restore();
   const s=sel();
-  $('posInfo').textContent=s?('Posición: '+(s.cx*102).toFixed(1)+' mm, '+(s.cy*51).toFixed(1)+' mm (centro del elemento)'):'Toca un elemento para seleccionarlo';
+  $('posInfo').textContent=s?('Posición: '+(s.cx*d.mw).toFixed(1)+' mm, '+(s.cy*d.mh).toFixed(1)+' mm (centro del elemento)'):'Toca un elemento para seleccionarlo';
 }
 function pt(ev){
   const r=cv.getBoundingClientRect(),d=dims();
@@ -243,7 +303,7 @@ function onHandle(p,e){
   return Math.abs(p.x-(b.x+b.w))<r&&Math.abs(p.y-(b.y+b.h))<r;
 }
 cv.addEventListener('pointerdown',ev=>{
-  const p=pt(ev),cur=sel();
+  if(realView)return;const p=pt(ev),cur=sel();
   if(cur&&onHandle(p,cur)){
     const b=box(ctx,cur,dims());
     drag={mode:'size',e:cur,x0:p.x,w0:b.w,fs0:cur.fs,wi0:cur.w};
@@ -313,6 +373,9 @@ function syncUI(){
     $('sizeLbl').textContent='Tamaño del texto';
     $('size').min=4;$('size').max=60;$('size').value=Math.round(e.fs*100*2);
     $('boldBtn').classList.toggle('on',e.bold);
+    const fs=$('fontSel');
+    if(![...fs.options].some(o=>o.value===(e.font||'Lexend'))){const o=document.createElement('option');o.value=e.font;o.textContent=e.font;fs.insertBefore(o,fs.firstChild);}
+    fs.value=e.font||'Lexend';
     document.querySelectorAll('#alignSeg button').forEach(b=>b.classList.toggle('on',b.dataset.a===e.align));
   }else{
     $('sizeLbl').textContent='Ancho de la imagen';
@@ -341,19 +404,25 @@ $('imgFile').addEventListener('change',ev=>{
 });
 document.querySelectorAll('input[name=dpi]').forEach(r=>r.addEventListener('change',render));
 
+
+$('fontSel').addEventListener('change',()=>pickFont($('fontSel').value));
+$('fontAdd').onclick=()=>{const n=$('fontCustom').value.trim();if(n){pickFont(n);}};
+$('fontCustom').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('fontAdd').click();}});
+$('prnSel').addEventListener('change',()=>{prn=$('prnSel').value;store.set('zebra_printer',prn);applyPrinter();cargarIp();render();});
+
 /* ---------- IP ---------- */
 const ipInput=$('printerIp'),saveIpBtn=$('saveIpBtn'),editIpBtn=$('editIpBtn');
 function cargarIp(){
-  const g=store.get(STORAGE_KEY);
+  const g=store.get(ipKey());
   if(g){ipInput.value=g;ipInput.readOnly=true;saveIpBtn.disabled=true;editIpBtn.style.display='inline-block';}
-  else{ipInput.readOnly=false;saveIpBtn.disabled=false;editIpBtn.style.display='none';}
+  else{ipInput.value='';ipInput.readOnly=false;saveIpBtn.disabled=false;editIpBtn.style.display='none';}
 }
 saveIpBtn.onclick=()=>{
   const ip=ipInput.value.trim();
   if(!ip){status('Escribe una IP válida antes de guardar.','error');return;}
   const p=ip.split('.');
   if(p.length!==4||p.some(x=>x===''||isNaN(x)||x<0||x>255)){status('La IP no parece válida. Usa el formato 192.168.1.50','error');return;}
-  store.set(STORAGE_KEY,ip);cargarIp();status('IP guardada correctamente.','success');
+  store.set(ipKey(),ip);cargarIp();status('IP guardada correctamente.','success');
 };
 editIpBtn.onclick=()=>{ipInput.readOnly=false;saveIpBtn.disabled=false;editIpBtn.style.display='none';ipInput.focus();};
 
@@ -387,12 +456,16 @@ $('printBtn').addEventListener('click',()=>{
 window.postMessage({type:'zebra_printing_ping'},'*');
 
 /* ---------- Inicio ---------- */
+fillFonts();
+let realView=false;
+$('realBtn').onclick=()=>{realView=!realView;if(realView){selId=null;drag=null;}$('realBtn').classList.toggle('on',realView);$('realBtn').textContent=realView?'✏️ Volver a editar':'👁 Vista real';syncUI();render();};
+prn=store.get('zebra_printer')==='zq630'?'zq630':'zt411';$('prnSel').value=prn;applyPrinter();
 cargarIp();
 newText('Texto de ejemplo');syncUI();render();
 if(document.fonts&&document.fonts.load){
   Promise.all(['400 40px Lexend','700 40px Lexend'].map(f=>document.fonts.load(f))).then(render).catch(render);
 }
-if(!store.get(STORAGE_KEY))ipInput.focus();
+if(!store.get(ipKey()))ipInput.focus();
 })();
 </script>
 </body>
